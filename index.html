@@ -1,0 +1,128 @@
+<div class="yt-wrapper">
+  <input type="text" class="yt-search" placeholder="Search videos...">
+  <div class="yt-player">
+    <iframe allowfullscreen></iframe>
+  </div>
+  <div class="yt-list"></div>
+</div>
+
+<style>
+.yt-wrapper {
+  width: 720px;
+  max-width: 100%;
+  margin: 40px auto;
+  font-family: system-ui, sans-serif;
+  color: #fff;
+}
+.yt-search {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 10px;
+  border: none;
+  border-radius: 6px;
+  background: #222;
+  color: #fff;
+  font-size: 1em;
+}
+.yt-player iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: none;
+  border-radius: 10px;
+  background: #000;
+}
+.yt-list {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+.yt-item {
+  display: flex;
+  align-items: center;
+  background: #111;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.yt-item:hover {
+  background: #222;
+}
+.yt-item img {
+  width: 120px;
+  height: 67px;
+  border-radius: 8px 0 0 8px;
+  object-fit: cover;
+}
+.yt-info {
+  padding: 8px;
+  font-size: 0.9em;
+}
+.yt-info strong {
+  display: block;
+  font-size: 1em;
+  color: #fff;
+}
+.yt-info small {
+  color: #aaa;
+}
+</style>
+
+<script>
+(async () => {
+  // Change this to your deployed worker URL
+  const proxyUrl = "https://long-rice-eefa.ai-host-0-0-0-1.workers.dev";
+  const playlistUrl = "https://www.youtube.com/watch?v=kqWVUlnUBWw&list=PLaZ956pvlObzJUYiWaUYWvZS1cZtrOmIV";
+
+  const listMatch = playlistUrl.match(/[?&]list=([^&]+)/);
+  const playlistId = listMatch ? listMatch[1] : null;
+
+  if (!playlistId) {
+    alert("Invalid playlist URL");
+    return;
+  }
+
+  const response = await fetch(`${proxyUrl}/?list=${playlistId}`);
+  const { videos, error } = await response.json();
+
+  if (error) {
+    console.error("Error fetching playlist:", error);
+    alert("Failed to load playlist.");
+    return;
+  }
+
+  const listContainer = document.querySelector(".yt-list");
+  const iframe = document.querySelector(".yt-player iframe");
+  const searchInput = document.querySelector(".yt-search");
+
+  function renderList(filter = "") {
+    listContainer.innerHTML = "";
+    videos
+      .filter(v => v.title.toLowerCase().includes(filter.toLowerCase()))
+      .forEach(v => {
+        const el = document.createElement("div");
+        el.className = "yt-item";
+        el.innerHTML = `
+          <img src="${v.thumb}">
+          <div class="yt-info">
+            <strong>${v.title}</strong>
+            <small>${v.channel}</small>
+          </div>
+        `;
+        el.addEventListener("click", () => {
+          iframe.src = `https://www.youtube.com/embed/${v.id}?autoplay=1&playsinline=1`;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        listContainer.appendChild(el);
+      });
+  }
+
+  searchInput.addEventListener("input", e => renderList(e.target.value));
+  renderList();
+
+  if (videos.length > 0) {
+    iframe.src = `https://www.youtube.com/embed/${videos[0].id}?playsinline=1`;
+  }
+})();
+</script>
